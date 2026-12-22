@@ -1,0 +1,15 @@
+.venv/
+__pycache__/
+*.pbf*
+*.db*
+*.log
+Первые лиды.csv
+places.csv
+.env*
+.vercel/
+.DS_Store
+*.sqlite*
+*.pem
+*.key
+*.csv
+!city.csv
