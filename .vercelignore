@@ -1,0 +1,9 @@
+.venv/
+.env*
+*.db*
+*.sqlite*
+*.pbf*
+places.csv
+Первые лиды.csv
+__pycache__/
+*.log

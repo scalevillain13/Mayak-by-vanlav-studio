@@ -1,0 +1,17 @@
+from playwright.sync_api import sync_playwright
+with sync_playwright() as pw:
+ b=pw.chromium.launch()
+ p=b.new_page(viewport=dict(width=1366,height=850))
+ p.on('pageerror',lambda e: print(e))
+ p.goto('http://127.0.0.1:5178')
+ p.wait_for_selector('.row:not(.th)')
+ p.screenshot(path='/tmp/mayak.png')
+ p.locator('.row b').first.click()
+ print(p.locator('#card').inner_text()[:400])
+ p.keyboard.press('Escape')
+ p.set_viewport_size(dict(width=390,height=844))
+ p.screenshot(path='/tmp/mob.png')
+ print(p.evaluate('document.body.scrollWidth'))
+ p.locator('#chips button').nth(3).click()
+ p.wait_for_timeout(1200)
+ print(p.locator('#count').inner_text())
