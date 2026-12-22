@@ -1,0 +1,343 @@
+[hidden],
+#paper {
+  display: none !important;
+}
+#more p {
+  font-size: 10px;
+  font-weight: 650;
+  letter-spacing: 1.35px;
+  text-transform: uppercase;
+  color: #93918c;
+  margin: 24px 12px 10px;
+}
+.citybox {
+  width: 38%;
+  position: relative;
+}
+.citybox label {
+  width: 100%;
+}
+#clearCity {
+  font-size: 20px;
+  color: #777;
+}
+.citybox:has(input:placeholder-shown) #clearCity {
+  display: none;
+}
+#cities {
+  z-index: 5;
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  min-width: 100%;
+  width: 260px;
+  max-height: min(350px, 42vh);
+  overflow: auto;
+  background: white;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  padding: 5px;
+  box-shadow: 0 10px 24px #25160814;
+}
+#cities button {
+  width: 100%;
+  padding: 10px;
+  text-align: left;
+  border-radius: 6px;
+}
+#cities .selected,
+#cities button:hover,
+.lane.over {
+  background: #ffebe5;
+  color: #bd331e;
+}
+#cities p {
+  padding: 0 12px;
+}
+.score {
+  font-size: 11px;
+  font-weight: 650;
+  background: #eeefed;
+  color: #5a605b;
+  padding: 3px 6px;
+  border-radius: 5px;
+  margin-right: 7px;
+  display: inline-block;
+  vertical-align: 1px;
+}
+.score.priority {
+  background: #ffeadf;
+  color: #c83820;
+}
+#toast {
+  position: fixed;
+  bottom: 25px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #292825;
+  color: white;
+  padding: 14px 20px;
+  z-index: 20;
+  border-radius: 10px;
+}
+#panel h1 {
+  margin: 0;
+}
+#panel .line {
+  margin: 18px 0 32px;
+}
+#panel p,
+.pre {
+  line-height: 1.55;
+}
+.pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.metrics,
+.fields,
+.config {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin: 12px 0;
+}
+.metrics > div,
+.group,
+.deal {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: white;
+  padding: 20px;
+}
+.metrics > div {
+  color: #696662;
+  font-size: 13px;
+}
+.metrics b {
+  display: block;
+  color: #22211f;
+  font-size: 24px;
+  margin-top: 12px;
+  letter-spacing: -0.7px;
+  overflow-wrap: anywhere;
+}
+.metrics > div:nth-child(3) {
+  background: #fbefe1;
+  border-color: #fbefe1;
+}
+.board {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  padding: 6px 0 22px;
+  align-items: stretch;
+}
+.lane {
+  background: #f7f6f3;
+  min-height: 320px;
+  flex: 0 0 226px;
+  padding: 17px 10px;
+  border-radius: 13px;
+}
+.lane > b,
+.lane > small {
+  margin-left: 5px;
+}
+.deal {
+  display: block;
+  width: 100%;
+  margin-top: 11px;
+  cursor: grab;
+  text-align: left;
+  padding: 14px;
+  overflow-wrap: anywhere;
+}
+.deal strong {
+  display: block;
+  margin-top: 14px;
+}
+.group {
+  margin: 16px 0;
+  padding: 24px;
+}
+.bar {
+  display: grid;
+  grid-template-columns: 24% 1fr 8% 20%;
+  gap: 8px;
+  align-items: center;
+  margin-top: 20px;
+}
+.bar > div,
+.bar i {
+  display: block;
+  height: 10px;
+  border-radius: 6px;
+  background: #f6f4f1;
+}
+.bar i {
+  background: var(--red);
+}
+.bar span:last-child {
+  text-align: right;
+}
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0;
+}
+.config select,
+.fields input {
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  height: 40px;
+  padding: 6px 10px;
+  background: white;
+}
+.fields {
+  grid-template-columns: 1fr 1fr;
+}
+.fields input {
+  margin-top: 6px;
+}
+#feedback,
+.apiMap {
+  color: #bb3923;
+  font-size: 13px;
+  margin: 8px 0;
+}
+#pictures img {
+  display: block;
+  max-width: 100%;
+  max-height: 410px;
+  border: 1px solid #ddd;
+  margin: 12px auto;
+}
+#card {
+  width: 535px;
+}
+#card .btn {
+  font-size: 12px;
+  padding: 0 10px;
+}
+#card textarea {
+  resize: vertical;
+}
+#panel .hint .btn {
+  display: inline-flex;
+  margin: 5px;
+}
+@media (max-width: 1100px) {
+  .metrics,
+  .config {
+    grid-template-columns: 1fr 1fr;
+  }
+  .group {
+    padding: 16px;
+  }
+}
+@media (max-width: 700px) {
+  .citybox {
+    width: 100%;
+  }
+  #cities {
+    width: 100%;
+  }
+  .metrics > div {
+    padding: 12px;
+  }
+  .metrics b {
+    font-size: 20px;
+  }
+  #panel h1 {
+    font-size: 24px;
+  }
+  .config {
+    grid-template-columns: 1fr;
+  }
+  .bar {
+    font-size: 12px;
+    grid-template-columns: 34% 1fr 7% 25%;
+    overflow-wrap: anywhere;
+  }
+  .group h2 {
+    font-size: 19px;
+  }
+}
+@page {
+  size: A4;
+  margin: 16mm;
+}
+@media print {
+  body > *:not(#paper),
+  dialog[open],
+  dialog::backdrop {
+    display: none !important;
+    background: transparent !important;
+  }
+  #paper {
+    display: block !important;
+    line-height: 1.5;
+    font-size: 14px;
+    overflow-wrap: anywhere;
+  }
+  .letter,
+  .cost {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    border-bottom: 1px solid #dedbd6;
+    padding: 12px 0;
+    break-inside: avoid;
+  }
+  .letter b {
+    font-size: 27px;
+  }
+  .letter span,
+  .cost b {
+    margin-left: auto;
+  }
+  #paper h1 {
+    font-size: 34px;
+    margin: 28px 0 10px;
+  }
+  #paper h2 {
+    color: #bd3623;
+    margin: 24px 0 10px;
+    font-size: 21px;
+    break-after: avoid;
+  }
+  #paper small {
+    margin-top: 22px;
+    color: #575450;
+  }
+  .samples {
+    break-before: page;
+  }
+  .samples figure {
+    text-align: center;
+    margin: 15px 0;
+    break-inside: avoid;
+  }
+  .samples img {
+    max-height: 365px;
+    max-width: 100%;
+    border: 1px solid #ddd;
+  }
+  .samples figcaption {
+    font-size: 12px;
+  }
+}
+@media (min-width: 1200px) and (max-width: 1450px) {
+  #chips button {
+    padding-inline: 8px;
+    gap: 4px;
+  }
+  #chips {
+    gap: 4px;
+  }
+  #chips button svg {
+    width: 13px;
+  }
+}

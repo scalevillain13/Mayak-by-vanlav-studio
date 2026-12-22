@@ -1,14 +1,146 @@
-<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Маяк · Vanlav</title><link rel="icon" href="/static/logo.svg"><link rel="stylesheet" href="/static/style.css">
-<body><aside><div class="brand"><img src="/static/logo.svg" width="43"><div>Маяк<small>BY VANLAV</small></div></div>
-<nav id="nav"></nav>
-<footer><button onclick="about.showModal()"><i data-lucide="info"></i>О базе и проверках</button><div class="user"><b>V</b><div>Vanlav<small>Рабочее пространство</small></div></div></footer></aside>
-<main><header><span><i data-lucide="panel-left" onclick="document.body.classList.toggle('hide')"></i> Vanlav <i data-lucide="chevron-right"></i> <strong id="section">Поиск лидов</strong></span><a class="btn" id="export"><i data-lucide="download"></i> Экспорт CSV</a></header>
-<section><article><div class="eyebrow"><em></em><span id="volume"></span></div><h1 id="title">Поиск лидов</h1>
-<form id="filters"><label><i data-lucide="briefcase-business"></i><select id="niche" aria-label="Ниша"></select></label><label><i data-lucide="map-pin"></i><input id="city" list="cities" placeholder="Все города РФ" aria-label="Город"><datalist id="cities"></datalist></label><button class="primary"><i data-lucide="search"></i>Найти</button></form></article>
-<div class="line"><h2>Компании <span id="count"></span></h2><label><i data-lucide="search"></i><input placeholder="Название, адрес, телефон" id="query"></label></div>
-<div id="chips"></div><p id="tip"></p>
-<div class="table"><div class="tools"><label><input id="contact" type="checkbox" checked>Только с контактами</label><button onclick="batch()" id="batch"><i data-lucide="scan-line"></i> Проверить сайты</button></div><div id="rows"></div><div id="pages"></div></div>
-<p class="source">© <a href="https://www.openstreetmap.org/copyright" target="_blank">Участники OpenStreetMap</a> · ODbL　 ~ примерный населённый пункт</p>
-</section></main>
-<dialog id="card"></dialog><dialog id="about"><button onclick="about.close()" class="close">✕</button><h2>О базе и проверках</h2><p id="sources"></p><p>Охват зависит от наполнения OpenStreetMap. В базе могут быть дубли, закрытые компании и устаревшие контакты. Знак ~ означает, что город определён приблизительно. Проверьте адрес по ссылке на карту.</p><p>Проверка загружает HTML главной страницы без выполнения JavaScript. Кнопка в таблице проверяет сайты текущей страницы, до 20 за раз. Ошибка загрузки не доказывает поломку сайта. Дата создания и качество дизайна требуют ручной оценки.</p><p>CRM предлагается при наличии формы или записи, ИИ — раздела вопросов, автоматизация — записи или корзины. Это поводы для разговора. Уточните, что уже внедрено.</p><p>Откройте обе карты из карточки и отметьте результат вручную. Фильтр «Карты» учитывает хотя бы одну отметку «Не найдено».</p><p>Заметки хранятся в базе текущей версии приложения. CSV содержит всю выборку по текущим фильтрам.</p></dialog>
-<script src="/static/lucide.min.js"></script><script src="/static/app.js"></script></body></html>
+<!doctype html>
+<html lang="ru">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width, initial-scale=1"
+  /><title>Маяк 2.0 · Vanlav</title
+  ><link rel="icon" href="/static/logo.svg" /><link
+    rel="stylesheet"
+    href="/static/style.css"
+  />
+  <link rel="stylesheet" href="/static/v2.css" />
+  <body>
+    <aside>
+      <div class="brand">
+        <img src="/static/logo.svg" width="43" />
+        <div>Маяк<small>VANLAV　2.0</small></div>
+      </div>
+      <nav id="nav"></nav>
+      <div id="more"></div>
+      <footer>
+        <button onclick="about.showModal()">
+          <i data-lucide="info"></i>О базе и проверках
+        </button>
+        <div class="user">
+          <b>V</b>
+          <div>Vanlav<small>Рабочее пространство</small></div>
+        </div>
+      </footer>
+    </aside>
+    <main>
+      <header>
+        <span
+          ><i
+            data-lucide="panel-left"
+            onclick="document.body.classList.toggle('hide')"
+          ></i>
+          Vanlav <i data-lucide="chevron-right"></i>
+          <strong id="section">Поиск лидов</strong></span
+        ><a class="btn" id="export"
+          ><i data-lucide="download"></i> Экспорт CSV</a
+        >
+      </header>
+      <section id="finder">
+        <article>
+          <div class="eyebrow"><em></em><span id="volume"></span></div>
+          <h1 id="title">Поиск лидов</h1>
+          <form id="filters">
+            <label
+              ><i data-lucide="briefcase-business"></i
+              ><select id="niche" aria-label="Ниша"></select
+            ></label>
+            <div class="citybox">
+              <label
+                ><i data-lucide="map-pin"></i
+                ><input
+                  id="city"
+                  autocomplete="off"
+                  placeholder="Все города РФ"
+                  aria-label="Город"
+                  role="combobox"
+                  aria-controls="cities"
+                  aria-expanded="false"
+                /><button
+                  id="clearCity"
+                  type="button"
+                  aria-label="Сбросить город"
+                >
+                  ×
+                </button></label
+              >
+              <div id="cities" role="listbox" hidden></div>
+            </div>
+            <button class="primary"><i data-lucide="search"></i>Найти</button>
+          </form>
+        </article>
+        <div class="line">
+          <h2>Компании <span id="count"></span></h2>
+          <label
+            ><i data-lucide="search"></i
+            ><input placeholder="Название, адрес, телефон" id="query"
+          /></label>
+        </div>
+        <div id="chips"></div>
+        <p id="tip"></p>
+        <div class="table">
+          <div class="tools">
+            <label
+              ><input id="contact" type="checkbox" checked />Только с
+              контактами</label
+            ><button onclick="batch()" id="batch">
+              <i data-lucide="scan-line"></i> Проверить сайты
+            </button>
+          </div>
+          <div id="rows"></div>
+          <div id="pages"></div>
+        </div>
+        <p class="source">
+          ©
+          <a href="https://www.openstreetmap.org/copyright" target="_blank"
+            >Участники OpenStreetMap</a
+          >
+          · ODbL　 ~ примерный населённый пункт
+        </p>
+      </section>
+      <section id="panel" hidden></section>
+    </main>
+    <div id="paper"></div>
+    <div id="toast" hidden></div>
+    <dialog id="card"></dialog>
+    <dialog id="about">
+      <button onclick="about.close()" class="close">✕</button>
+      <h2>О базе и проверках</h2>
+      <p id="sources"></p>
+      <p>
+        Охват зависит от наполнения OpenStreetMap. В базе могут быть дубли,
+        закрытые компании и устаревшие контакты. Знак ~ означает, что город
+        определён приблизительно. Проверьте адрес по ссылке на карту.
+      </p>
+      <p>
+        Обычная проверка загружает HTML главной страницы без выполнения
+        JavaScript. Кнопка в таблице проверяет сайты текущей страницы, до 20 за
+        раз. Ошибка загрузки не доказывает поломку сайта. Визуальная проверка
+        использует Chromium. При выборе ИИ данные и, для визуального анализа,
+        снимки отправляются в OpenAI. Неполная загрузка может повлиять на
+        результат.
+      </p>
+      <p>
+        CRM предлагается при наличии формы или записи, ИИ — раздела вопросов,
+        автоматизация — записи или корзины. Это поводы для разговора. Уточните,
+        что уже внедрено.
+      </p>
+      <p>
+        Если настроены ключи, запросите совпадения. Откройте обе карты из
+        карточки и отметьте результат вручную. Фильтр «Карты» учитывает хотя бы
+        одну отметку «Не найдено».
+      </p>
+      <p>
+        Заметки хранятся в базе текущей версии приложения. CSV содержит всю
+        выборку по текущим фильтрам.
+      </p>
+    </dialog>
+    <script src="/static/lucide.min.js"></script>
+    <script src="/static/app.js"></script>
+    <script src="/static/v2.js"></script>
+  </body>
+</html>
