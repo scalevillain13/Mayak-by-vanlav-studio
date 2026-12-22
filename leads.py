@@ -68,11 +68,9 @@ def setup():
 
 def config(db):
     row = db.execute("select value from preferences where key='daily'").fetchone()
-    return (
-        json.loads(row["value"])
-        if row
-        else dict(enabled=True, telegram=False, city="", niche="", limit=20, filter="")
-    )
+    defaults = dict(enabled=True, city="", niche="", limit=20, filter="")
+    saved = json.loads(row["value"]) if row else {}
+    return {k: saved.get(k, v) for k, v in defaults.items()}
 
 
 def query(q, fresh=False):
@@ -130,7 +128,9 @@ def query(q, fresh=False):
         )
 
     sql = (
-        f"""with base as (select l.*,coalesce(n.status,'Новый') status,coalesce(n.ya,'Не проверено') ya,coalesce(n.gis,'Не проверено') gis,coalesce(note,'') note,t.result,t.stamp,
+        f"""with base as (select l.id,l.name,l.niche,l.city,l.region,l.approx,l.address,l.phone,l.email,l.site,
+ case when substr(lower(l.social),1,5)='t.me/' or substr(lower(l.social),1,13)='https://t.me/' or substr(lower(l.social),1,12)='http://t.me/' then '' else l.social end social,
+ l.lat,l.lon,l.kind,{"l.searchable," if CLOUD else ""}coalesce(n.status,'Новый') status,coalesce(n.ya,'Не проверено') ya,coalesce(n.gis,'Не проверено') gis,coalesce(note,'') note,t.result,t.stamp,
  coalesce({flag},0) bad, ({has("form")} or {has("book")}) crm,
  ({has("faq")}) ai, ({has("cart")} or {has("book")}) autom,
  coalesce(d.amount,0) amount,coalesce(d.reminder,'') reminder,p.day,

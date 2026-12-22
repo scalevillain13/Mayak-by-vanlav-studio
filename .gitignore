@@ -13,3 +13,5 @@ places.csv
 *.key
 *.csv
 !city.csv
+
+.venv312/

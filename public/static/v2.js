@@ -343,11 +343,10 @@ function dailyPanel(d) {
     options(list, c[k]) +
     "</select>";
   const flags = {
-    ai: "OpenAI",
+    ai: "RuBERT",
     visual: "Браузер",
     ya: "Яндекс",
     gis: "2ГИС",
-    telegram: "Telegram",
     cron: "Расписание",
   };
   $("content").innerHTML =
@@ -372,14 +371,11 @@ function dailyPanel(d) {
     c.limit +
     '"></label></div><div class="buttons"><label><input id="enabled" type="checkbox" ' +
     (c.enabled ? "checked" : "") +
-    '>Ежедневно с 09:00 МСК</label><label><input type="checkbox" id="telegram" ' +
-    (c.telegram ? "checked" : "") +
-    (!meta.connected.telegram ? " disabled" : "") +
-    ">Сводка в Telegram</label></div><p>" +
+    ">Ежедневно с 09:00 МСК</label></div><p>" +
     (cloud
       ? "Для автозапуска на Vercel нужен CRON_SECRET."
       : "Автопоиск работает, пока запущен сервер на Mac.") +
-    ' Ручная подборка занимает сегодняшний выпуск и не отправляет сообщение.</p><div class="buttons"><button class="primary" onclick="configure(false)">Сохранить</button><button class="btn" onclick="configure(true)">Собрать сегодня</button></div></div><div class="group"><h2>Сервисы</h2><p>Доступность по настройкам сервера. Для подключения см. README.</p><div class="buttons">' +
+    ' Ручная подборка занимает сегодняшний выпуск.</p><div class="buttons"><button class="primary" onclick="configure(false)">Сохранить</button><button class="btn" onclick="configure(true)">Собрать сегодня</button></div></div><div class="group"><h2>Сервисы</h2><p>Доступность по настройкам сервера. Для подключения см. README.</p><div class="buttons">' +
     Object.entries(flags)
       .map(
         ([k, v]) =>
@@ -407,7 +403,7 @@ function dailyPanel(d) {
       .join("");
 }
 async function configure(run) {
-  let data = { enabled: $("enabled").checked, telegram: $("telegram").checked };
+  let data = { enabled: $("enabled").checked };
   for (let k of ["city", "niche", "limit", "filter"])
     data[k] = $("daily" + k).value;
   await api("daily", data);
@@ -485,7 +481,7 @@ function extraCard(r) {
       (r.site
         ? '<button class="btn" onclick="inspectLead(\'vision\')">ИИ-аудит дизайна</button>'
         : "") +
-      '</div><small>ИИ отправляет признаки в OpenAI, аудит дизайна также передаёт два снимка. Возможны расходы API.</small><div id="pictures"></div><div id="advice" class="pre">' +
+      '</div><small>RuBERT подбирает тему по тексту сайта. Аудит дополнительно проверяет вёрстку в двух размерах окна. Первый запуск может занять до минуты.</small><div id="pictures"></div><div id="advice" class="pre">' +
       esc(review.summary) +
       "</div><h3>Предложение Vanlav</h3>" +
       (offers.length
@@ -499,7 +495,18 @@ function extraCard(r) {
       '<textarea id="pitch" rows="6"></textarea><div class="buttons"><button class="btn" onclick="copyPitch(this)">Копировать</button><button class="btn" onclick="printReport()">Отчёт PDF</button></div>',
   );
   $("pitch").value = review.pitch || proposal(r);
-  for (let k of ["ya", "gis"])
+  for (let k of ["ya", "gis"]) {
+    if (!meta.connected[k]) {
+      $(k).parentElement.insertAdjacentHTML(
+        "afterend",
+        '<small>Поиск по ссылке доступен без ключа. <a target="_blank" rel="noopener noreferrer" href="' +
+          (k === "ya"
+            ? "https://developer.tech.yandex.ru/"
+            : "https://docs.2gis.com/platform-manager/demo-key") +
+          '">Получить ключ API ↗</a></small>',
+      );
+      continue;
+    }
     $(k).parentElement.insertAdjacentHTML(
       "afterend",
       '<button class="apiMap" onclick="inspectLead(\'' +
@@ -510,6 +517,7 @@ function extraCard(r) {
         k +
         '"></div>',
     );
+  }
   $("status").innerHTML = options(["Новый", ...meta.stages, "Архив"], r.status);
   $("status").insertAdjacentHTML(
     "afterend",
@@ -606,8 +614,6 @@ async function inspectLead(kind) {
     box.textContent =
       "Не подключено. Добавьте " +
       {
-        ai: "OPENAI_API_KEY",
-        visual: "BROWSER_WS",
         ya: "YANDEX_MAPS_KEY",
         gis: "DGIS_KEY",
       }[k] +
@@ -617,6 +623,10 @@ async function inspectLead(kind) {
   }
   box.textContent = "Проверяем…";
   box.scrollIntoView({ block: "center" });
+  const controls = [
+    ...$("card").querySelectorAll('button[onclick^="inspectLead"]'),
+  ];
+  controls.forEach((b) => (b.disabled = true));
   try {
     const out = await api("inspect", { id: r.id, kind });
     if (current.id !== r.id || !box.isConnected) return;
@@ -667,6 +677,8 @@ async function inspectLead(kind) {
   } catch (e) {
     box.textContent = e.message;
     box.scrollIntoView({ block: "center" });
+  } finally {
+    controls.forEach((b) => (b.disabled = false));
   }
 }
 async function printReport() {

@@ -73,8 +73,9 @@ def parse(path):
   name=get('name:ru') or get('name') or get('brand')
   if not name:continue
   site=get('website') or get('url')
-  social=get('vk') or get('telegram') or get('instagram')
-  if any(k in site.lower().split('/')[2:3] for k in ['vk.com','t.me','www.instagram.com','ok.ru','vk.ru']):social,site=site,''
+  social=get('vk') or get('instagram')
+  if site.lower().startswith(('https://t.me/','http://t.me/','t.me/')):site=''
+  if any(k in site.lower().split('/')[2:3] for k in ['vk.com','www.instagram.com','ok.ru','vk.ru']):social,site=site,''
   row=[obj.type_str()+str(obj.id),name,groups_inv(kind), ' '.join(filter(None,[get('addr:street'),get('addr:housenumber')])) or get('addr:full'),get('phone') or get('mobile'),get('email'),site,social,kind,get('addr:city')]
   if obj.is_node():emit(row,obj.location.lat,obj.location.lon)
   elif len(obj.nodes):pending[obj.nodes[0].ref].append(row)

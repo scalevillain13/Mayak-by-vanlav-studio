@@ -3,5 +3,9 @@ beautifulsoup4>=4.13,<5
 psycopg[binary]>=3.2,<4
 urllib3>=2.5,<3
 certifi
-playwright>=1.50,<2
 python-dotenv>=1,<2
+Brotli>=1.1,<2
+numpy>=2,<3
+onnxruntime>=1.20,<2
+tokenizers>=0.21,<1
+websockets>=14,<17

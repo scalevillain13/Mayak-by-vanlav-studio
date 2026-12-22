@@ -256,6 +256,8 @@ def inspect():
                     ),
                 )
             result.update(out)
+        for shot in shots:
+            shot.pop("_headings", None)
         return result
     except ValueError as e:
         if str(e).startswith(
@@ -265,9 +267,22 @@ def inspect():
         return dict(
             error="Не удалось разобрать ответ. Проверьте сайт или настройки сервиса."
         ), 502
-    except Exception:
+    except Exception as exc:
+        app.logger.warning("Inspection %s: %s", kind, type(exc).__name__)
+        import traceback, shutil
+
+        app.logger.warning(
+            "errno=%s remaining=%s location=%s",
+            getattr(exc, "errno", None),
+            shutil.disk_usage("/tmp").free,
+            [(f.name, f.lineno) for f in traceback.extract_tb(exc.__traceback__)[-6:]],
+        )
+        if kind in ("visual", "vision"):
+            for line in str(exc).splitlines():
+                if "shared libraries" in line or "executable doesn" in line:
+                    app.logger.warning("%s", line[:230])
         return dict(
-            error="Не удалось завершить проверку. Проверьте доступность сайта, Chromium и ключи."
+            error="Не удалось завершить проверку. Повторите попытку или проверьте доступность сайта."
         ), 502
 
 

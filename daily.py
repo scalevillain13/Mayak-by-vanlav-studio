@@ -2,19 +2,16 @@ import datetime as dt, json, time, logging
 import leads as L
 from catalog import groups
 from storage import connect, execute
-import services
 from urllib.parse import urlsplit
 import re
 
 
 def configure(j):
-    cfg = {k: j[k] for k in ("enabled", "telegram", "city", "niche", "limit", "filter")}
+    cfg = {k: j[k] for k in ("enabled", "city", "niche", "limit", "filter")}
     if cfg["city"] and cfg["city"] not in L.CITIES:
         raise ValueError("Выберите город из списка")
     if cfg["niche"] and cfg["niche"] not in groups:
         raise ValueError("Проверьте нишу")
-    if cfg["telegram"] and not services.available()["telegram"]:
-        raise ValueError("Сначала настройте Telegram")
     cfg["limit"] = max(1, min(100, int(cfg["limit"])))
     with connect() as db:
         execute(
@@ -35,7 +32,6 @@ def identifiers(row):
             if host and host not in (
                 "vk.com",
                 "vk.ru",
-                "t.me",
                 "ok.ru",
                 "taplink.cc",
                 "instagram.com",
@@ -93,13 +89,6 @@ def run(manual=False):
             f"{r['score']} · {r['name']} · {r['city']}" for r in rows[:5]
         )
         execute(db, "update batches set summary=? where day=?", (msg, day))
-    if cfg["telegram"] and not manual:
-        try:
-            services.telegram(msg)
-        except Exception:
-            msg += "\nОшибка доставки в Telegram"
-            with connect() as db:
-                execute(db, "update batches set summary=? where day=?", (msg, day))
     return dict(message=msg)
 
 

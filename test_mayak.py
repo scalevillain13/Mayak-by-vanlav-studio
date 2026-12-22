@@ -1,6 +1,6 @@
 """Offline regression tests. Run using python -m unittest test_mayak."""
 
-import os, sqlite3, tempfile, unittest, json
+import os, sqlite3, tempfile, unittest
 from unittest.mock import patch
 import catalog, storage, leads, daily, services
 
@@ -81,17 +81,14 @@ class Mayak(unittest.TestCase):
         daily.configure(
             dict(
                 enabled=True,
-                telegram=False,
                 city="",
                 niche="Отели",
                 limit=10,
                 filter="",
             )
         )
-        with patch.object(services, "telegram") as send:
-            daily.run()
-            daily.run()
-            send.assert_not_called()
+        daily.run()
+        daily.run()
         with storage.connect() as db:
             self.assertEqual(len(db.execute("select * from picks").fetchall()), 3)
 
@@ -102,11 +99,8 @@ class Mayak(unittest.TestCase):
             patch.dict(
                 os.environ,
                 dict(
-                    OPENAI_API_KEY="mock",
                     YANDEX_MAPS_KEY="mock",
                     DGIS_KEY="mock",
-                    TELEGRAM_CHAT_ID="mock",
-                    TELEGRAM_BOT_TOKEN="mock",
                 ),
             ),
             patch.object(services, "remote") as call,
@@ -115,21 +109,28 @@ class Mayak(unittest.TestCase):
             self.assertEqual(services.maps(r, "ya")[0]["name"], "Пример")
             call.return_value = {"meta": {"code": 200}, "result": {"items": []}}
             self.assertEqual(services.maps(r, "gis"), [])
-            call.return_value = {
-                "output": [
-                    {
-                        "content": [
-                            {
-                                "type": "output_text",
-                                "text": json.dumps(
-                                    dict(score=87, summary="Тест", pitch="Тест")
-                                ),
-                            }
-                        ]
-                    }
-                ]
-            }
-            self.assertEqual(services.intelligence(r, [])["score"], 87)
-            call.return_value = {"ok": True}
-            services.telegram("Тест")
-            self.assertEqual(call.call_count, 4)
+            self.assertEqual(call.call_count, 2)
+
+    def test_analysis(self):
+        import numpy as np
+
+        with storage.connect() as db:
+            r = leads.getlead(db, "0")
+        with patch(
+            "advisor.model",
+            return_value=(lambda lines: np.array([[1.0, 0, 0, 0, 0]]), np.eye(5)),
+        ):
+            shots = [
+                dict(
+                    width=390,
+                    length=230,
+                    cta=True,
+                    overflow=False,
+                    broken=0,
+                    _headings="Запись на приём",
+                )
+            ]
+            result = services.intelligence(r, shots)
+            self.assertIn("запись", result["summary"])
+            self.assertNotIn("_headings", shots[0])
+            self.assertGreater(result["score"], 20)

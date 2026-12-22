@@ -7,3 +7,6 @@ places.csv
 Первые лиды.csv
 __pycache__/
 *.log
+
+.venv312/
+.vercel/
