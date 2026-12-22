@@ -26,6 +26,7 @@ with sync_playwright() as pw:
  try:
   p.locator('.row b').first.click()
   p.select_option('#status','В работе')
+  p.click("#mapFold summary")
   p.select_option('#ya','Не найдено')
   p.fill('#note','Проверка интерфейса')
   click('#card .primary')

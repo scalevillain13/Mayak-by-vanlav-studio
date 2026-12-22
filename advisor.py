@@ -164,7 +164,7 @@ def intelligence(r, shots):
         score += 15
     if "Не найдено" in (r["ya"], r["gis"]):
         score += 10
-    pitch = f"Здравствуйте! Я из студии Vanlav. Пишу по поводу «{r['name']}». Подскажите, {question}? Можем {offer}. Если актуально, пришлю короткий план."
+    pitch = f"Здравствуйте! Я из студии «Ванлав». Подскажите, {question}? Можем {offer}."
     return dict(
         score=min(100, score),
         summary="Тема для разговора — "

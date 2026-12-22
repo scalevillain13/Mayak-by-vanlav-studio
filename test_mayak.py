@@ -131,6 +131,8 @@ class Mayak(unittest.TestCase):
                 )
             ]
             result = services.intelligence(r, shots)
+            self.assertIn("«Ванлав»", result["pitch"])
+            self.assertNotIn("Vanlav", result["pitch"])
             self.assertIn("запись", result["summary"])
             self.assertNotIn("_headings", shots[0])
             self.assertGreater(result["score"], 20)

@@ -341,3 +341,232 @@
     width: 13px;
   }
 }
+#card[open] {
+  --pad: 24px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 0;
+  width: 480px;
+  font-size: 14px;
+  line-height: 1.45;
+}
+.lead-scroll {
+  min-height: 0;
+  flex: 1;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 16px var(--pad);
+  overflow-wrap: anywhere;
+}
+.lead-top,
+.contacts,
+.brief,
+.pair,
+.lead-actions,
+#card summary,
+.map-line,
+.offer-line,
+.audit-tools {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.lead-top,
+.lead-place a,
+#card small,
+.deal-fields {
+  font-size: 12px;
+  color: #726f69;
+}
+#rank {
+  background: #ffebe5;
+  color: #b83921;
+  padding: 3px 8px;
+  border-radius: 20px;
+  white-space: nowrap;
+  font-weight: 600;
+}
+.lead-top button {
+  margin-left: auto;
+  background: #f6f5f2;
+  padding: 8px;
+  border-radius: 50%;
+}
+#leadTitle {
+  margin: 6px 0;
+  font-size: 24px;
+  line-height: 1.2;
+}
+#card a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+#card a:hover {
+  text-decoration: underline;
+}
+#card svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+.contacts,
+.audit-tools {
+  flex-wrap: wrap;
+  gap: 7px 14px;
+}
+.contacts {
+  margin: 10px 0 16px;
+  font-weight: 500;
+  font-size: 13px;
+}
+.contacts a,
+.pair button,
+.map-line button,
+.price-use {
+  color: #c33720;
+}
+.brief {
+  background: #fff3ec;
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-weight: 500;
+  font-size: 13px;
+}
+.brief > svg,
+.brief button {
+  color: #ba361e;
+}
+.brief button,
+.pair button,
+.map-line button,
+.price-use {
+  margin-left: auto;
+  white-space: nowrap;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 5px 0;
+}
+#feedback:empty {
+  display: none;
+}
+.pair {
+  margin: 13px 0 5px;
+}
+#card textarea,
+.deal-fields input,
+.deal-fields select,
+.map-line select {
+  border: 1px solid #e3e1dd;
+  background: white;
+  min-width: 0;
+  width: 100%;
+  border-radius: 8px;
+  padding: 9px;
+  color: #272723;
+  font-size: 14px;
+  display: block;
+}
+#card :is(input, textarea, select):focus {
+  outline: 2px solid #eb785e;
+}
+#card #pitch {
+  resize: none;
+  line-height: 1.5;
+  padding: 12px;
+  background: #faf9f7;
+}
+.deal-fields {
+  display: grid;
+  grid-template-columns: 1.25fr 1fr 1.4fr;
+  gap: 8px;
+  margin: 16px 0 10px;
+}
+.deal-fields > div {
+  min-width: 0;
+}
+.deal-fields :is(input, select),
+.map-line select {
+  margin-top: 4px;
+  padding: 5px;
+  height: 38px;
+  font-size: 13px;
+}
+#note {
+  margin-bottom: 14px;
+}
+#card details {
+  border-top: 1px solid var(--line);
+}
+#card summary {
+  cursor: pointer;
+  list-style: none;
+  padding: 11px 0;
+  font-weight: 500;
+}
+#card summary::-webkit-details-marker {
+  display: none;
+}
+#card summary svg {
+  color: #77746f;
+}
+#card summary svg:last-child {
+  margin-left: auto;
+}
+#card details[open] summary svg:last-child {
+  transform: rotate(180deg);
+}
+.fold {
+  padding-bottom: 14px;
+  font-size: 13px;
+}
+.audit-tools {
+  gap: 6px;
+  margin-bottom: 6px;
+}
+.offer-line,
+.finding,
+.map-line,
+#events > div,
+#advice:not(:empty) {
+  margin: 10px 0;
+}
+.offer-line {
+  justify-content: space-between;
+}
+.map-line select {
+  width: 40%;
+}
+#events small {
+  display: block;
+}
+.lead-actions {
+  border-top: 1px solid var(--line);
+  padding: 12px var(--pad) max(12px, env(safe-area-inset-bottom));
+}
+#card .lead-actions button {
+  height: 42px;
+  margin: 0;
+}
+.lead-actions .primary {
+  flex: 1;
+}
+@media (max-width: 480px) {
+  #card[open] {
+    --pad: 14px;
+  }
+  .deal-fields {
+    grid-template-columns: 1.1fr 1fr 1.5fr;
+    gap: 5px;
+  }
+  #card .deal-fields :is(input, select) {
+    padding: 3px;
+    font-size: 12px;
+  }
+  .brief,
+  .pair {
+    gap: 6px;
+  }
+}

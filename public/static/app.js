@@ -240,7 +240,7 @@ async function load(p = 1) {
       let r = rows.find((x) => x.id === current.id);
       if (r) {
         current = r;
-        $("analysis").innerHTML = report(r);
+        updateBrief(r);
       }
     }
   } catch (e) {
@@ -300,109 +300,6 @@ async function batch(ids = rows.filter((r) => r.site).map((r) => r.id)) {
     checking = false;
     load(page);
   }
-}
-function report(r) {
-  let t = r.result;
-  const tip = (a, b) =>
-    '<div class="hint"><b>' + a + "</b><br>" + esc(b) + "</div>";
-  if (!r.site)
-    return tip(
-      "Сайт не указан в базе",
-      "Проверьте карты, соцсети и поиск. Если отдельного сайта действительно нет, предложите страницу с услугами, ценами и заявкой.",
-    );
-  if (r.busy) return "Проверяем главную страницу…";
-  return (
-    badge(r) +
-    " " +
-    esc(r.stamp || "") +
-    '<p><button class="btn" onclick="batch([current.id])">' +
-    (r.stamp ? "Повторить проверку" : "Проверить сайт") +
-    "</button></p>" +
-    (t.error ? tip("Проверьте вручную", t.error) : "") +
-    (r.bad
-      ? tip(
-          "Обновление сайта",
-          t.flags.join(". ") + ". Проверьте на телефоне перед обращением.",
-        )
-      : "") +
-    (r.crm
-      ? tip(
-          "CRM",
-          (t.book
-            ? "Есть запись или бронирование. "
-            : "Найдена форма, уточните её назначение. ") +
-            "Спросите, где фиксируют обращения и как контролируют повторный контакт.",
-        )
-      : "") +
-    (r.ai
-      ? tip(
-          "ИИ-ассистент",
-          "На странице есть раздел вопросов. Узнайте, как часто менеджеры отвечают на эти вопросы вручную.",
-        )
-      : "") +
-    (r.autom
-      ? tip(
-          "Автоматизация",
-          t.book
-            ? "Есть онлайн-запись. Как отправляют напоминания и подтверждают визит?"
-            : "Есть признаки корзины. Как переносят заказы в учётную систему?",
-        )
-      : "") +
-    (t.flags && !r.bad && !r.crm && !r.ai && !r.autom
-      ? "Явных признаков не найдено. Проверьте дизайн и путь клиента вручную."
-      : "")
-  );
-}
-function detail(i) {
-  let r = (current = rows[i]),
-    q = encodeURIComponent([r.city, r.name, r.address].join(" "));
-  const ext = (url, text) =>
-    '<a target="_blank" rel="noopener noreferrer" href="' +
-    esc(url) +
-    '">' +
-    esc(text) +
-    " ↗</a>";
-  $("card").innerHTML =
-    '<button class="close" onclick="card.close()">✕</button><h2>' +
-    esc(r.name) +
-    "</h2><p>" +
-    esc([r.niche, locationName(r), r.address].filter(Boolean).join(" · ")) +
-    "<br>" +
-    ext(
-      "https://www.openstreetmap.org/" +
-        (r.id.startsWith("n") ? "node" : "way") +
-        "/" +
-        r.id.slice(1),
-      "Источник и точка на карте",
-    ) +
-    "</p><p>" +
-    [
-      esc(r.phone),
-      esc(r.email),
-      esc(r.social),
-      r.site ? ext(link(r.site), r.site) : "",
-      ext("https://yandex.ru/search/?text=" + q, "Найти сайт"),
-    ]
-      .filter(Boolean)
-      .join("<br>") +
-    '</p><h3>Что предложить</h3><div id="analysis">' +
-    report(r) +
-    "</div><h3>Проверка на картах вручную</h3><label>" +
-    ext("https://yandex.ru/maps/?text=" + q, "Яндекс") +
-    '<select id="ya">' +
-    options(maps, r.ya) +
-    "</select></label><label>" +
-    ext("https://2gis.ru/search/" + q, "2ГИС") +
-    '<select id="gis">' +
-    options(maps, r.gis) +
-    '</select></label><h3>Статус лида</h3><select id="status">' +
-    options(states, r.status) +
-    '</select><h3>Заметка</h3><textarea rows="3" maxlength="1600" id="note">' +
-    esc(r.note) +
-    '</textarea><button class="primary" onclick="save()">Сохранить изменения</button>';
-  extraCard(r);
-  $("card").showModal();
-  $("card").scrollTop = 0;
 }
 async function save() {
   if (
