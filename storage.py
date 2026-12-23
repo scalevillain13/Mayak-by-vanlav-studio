@@ -1,6 +1,6 @@
 """Local SQLite or server-side PostgreSQL."""
 
-import os
+import os, re
 from contextlib import contextmanager, closing
 import catalog
 from dotenv import load_dotenv
@@ -25,6 +25,8 @@ def connect():
     else:
         with closing(catalog.connect()) as conn, conn:
             conn.create_function("fold", 1, str.casefold)
+            conn.create_function("site_host", 1, lambda url: re.split(r"[/#?:]", url, 1)[0], deterministic=True)
+            conn.create_function("phone_digits", 1, lambda phone: re.sub("[^0-9]", "", phone.split(";")[0]), deterministic=True)
             yield conn
 
 

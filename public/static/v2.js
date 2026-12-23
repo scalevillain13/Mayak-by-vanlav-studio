@@ -603,7 +603,7 @@ function detail(i) {
    <textarea id="pitch" rows="2" aria-label="Сообщение клиенту"></textarea>
   </div>
   <div class="deal-fields">
-   <div>Этап<select id="status" aria-label="Этап">${options(["Новый", ...meta.stages, "Архив"], r.status)}</select></div>
+   <div>Этап<select id="status" aria-label="Этап">${options([...meta.stages, "Архив"], r.status)}</select></div>
    <div>Сумма, ₽<input type="number" min="0" max="10000000000" id="amount" aria-label="Сумма" value="${r.amount || ""}" placeholder="0"></div>
    <div>Напомнить<input type="date" id="reminder" aria-label="Напомнить" value="${esc(r.reminder)}"></div>
   </div>

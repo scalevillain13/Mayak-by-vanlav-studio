@@ -168,17 +168,20 @@ def search():
                 mimetype="text/csv",
                 headers={"Content-Disposition": "attachment; filename=mayak.csv"},
             )
-        count = execute(
-            db, "select count(*) as total from (" + base + ") as matches", args
-        ).fetchone()["total"]
-        page = min(max(1, int(q.get("page", 1))), max(1, (count + 19) // 20))
-        rows = [
-            dict(r)
-            for r in execute(db, sql + " limit 20 offset ?", args + [(page - 1) * 20])
-        ]
+        # Count and page the same set of unique companies in one pass.
+        page = min(10**8, max(1, int(q.get("page", 1))))
+        paged = "select matches.*,count(*) over () as total from (" + base + ") matches" + L.ORDER
+        records = execute(db, paged + " limit 20 offset ?", args + [(page - 1) * 20]).fetchall()
+        count = records[0]["total"] if records else 0
+        if not records and page > 1:
+            # Saving the final row on the last page can remove that page.
+            count = execute(db, "select count(*) as total from (" + base + ") matches", args).fetchone()["total"]
+            page = max(1, (count + 19) // 20)
+            records = execute(db, sql + " limit 20 offset ?", args + [(page - 1) * 20]).fetchall()
+        rows = [L.item(r) for r in records]
         for r in rows:
-            r.pop("searchable", None)
-            r.update(result=json.loads(r["result"] or "{}"), busy=r["site"] in jobs)
+            r.pop("total", None)
+            r["busy"] = r["site"] in jobs
         return dict(
             rows=rows,
             count=count,
@@ -187,7 +190,7 @@ def search():
             counts={
                 r["status"]: r["n"]
                 for r in db.execute(
-                    "select status,count(*) n from notes group by status"
+                    f"select {L.STATUS} as status,count(*) n from notes n group by 1"
                 )
             },
         )

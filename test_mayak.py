@@ -55,8 +55,46 @@ class Mayak(unittest.TestCase):
         with storage.connect() as db:
             self.assertEqual(
                 {r["city"] for r in db.execute(sql, args)},
-                {"Москва", "Казань", "Томск", "Ярославль"},
+                {"Москва", "Казань", "Томск"},
             )
+
+    def test_search_and_pipeline(self):
+        def ids(**q):
+            with storage.connect() as db:
+                return {r["id"] for r in db.execute(*leads.query(q))}
+
+        with storage.connect() as db:
+            db.execute("update leads set site='HTTP://WWW.Same.Example/offices/123' where id='1'")
+        self.assertEqual(ids(city="Ярославль"), {"1"})
+        self.assertEqual(ids(status="Новый"), set())
+        for stage in leads.STAGES + ["Архив"]:
+            leads.save(dict(id="0", status=stage))
+            self.assertEqual(ids(), {"4", "5"})
+            self.assertEqual(ids(city="Ярославль"), set())
+            self.assertEqual(ids(status=stage), {"0"})
+            self.assertEqual(ids(board=True), set() if stage == "Архив" else {"0"})
+
+    def test_chain(self):
+        with storage.connect() as db:
+            for i, city in enumerate(["Москва", "Казань", "Уфа", "Томск", "Самара", "Омск"]):
+                db.execute("update leads set city=?,name=?,site=?,phone='' where id=?",
+                           (city, "Магазин Горящих Путёвок" if i else "магазин горящих путевок",
+                            "https://mgp.ru/" if i else "", str(i)))
+            db.execute("delete from preferences where key='chains_v1'")
+            leads.refresh_chains(db)
+            rows = db.execute(*leads.query({})).fetchall()
+            self.assertEqual(len(rows), 1)
+            self.assertTrue(rows[0]["site"])
+        leads.save(dict(id="0", status="Новый"))
+        with storage.connect() as db:
+            self.assertIsNone(db.execute(*leads.query({})).fetchone())
+
+    def test_shared_profiles_and_phone(self):
+        with storage.connect() as db:
+            db.execute("update leads set site='https://vk.com/'||id where id in ('0','1')")
+            db.execute("update leads set phone='+7 (999) 123-45-67' where id='4'")
+            db.execute("update leads set phone='89991234567' where id='5'")
+            self.assertEqual(len(db.execute(*leads.query({})).fetchall()), 3)
 
     def test_deals(self):
         leads.save(
@@ -73,7 +111,7 @@ class Mayak(unittest.TestCase):
             r = leads.getlead(db, "1")
             self.assertEqual(
                 (r["status"], r["amount"], r["reminder"]),
-                ("Ответили", 35590, "2030-01-02"),
+                ("Переговоры", 35590, "2030-01-02"),
             )
             self.assertEqual(len(db.execute("select * from events").fetchall()), 2)
 

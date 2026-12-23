@@ -79,7 +79,7 @@ def run(manual=False):
         for r in rows:
             execute(db, "insert into picks values(?,?)", (r["id"], day))
         due = db.execute(
-            "select l.name,d.reminder from deals d join notes n using(id) join leads l using(id) where reminder!='' and status not in ('Архив','Клиент','Новый') order by reminder"
+            "select l.name,d.reminder from deals d join notes n using(id) join leads l using(id) where reminder!='' and status not in ('Архив','Клиент') order by reminder"
         ).fetchall()
         due = [r["name"] for r in due if r["reminder"] <= day]
         msg = f"Маяк · {day}\n{cfg['niche'] or 'Все ниши'} · {cfg['city'] or 'Все города'}\nНовые в подборке — {len(rows)}\nСайт не указан — {sum(not r['site'] for r in rows)}\nС замечаниями — {sum(bool(r['bad']) for r in rows)}\nCRM — {sum(bool(r['crm']) for r in rows)} · ИИ — {sum(bool(r['ai']) for r in rows)}\nПриоритет 70+ — {sum(r['score'] >= 70 for r in rows)}\nНапоминания — {len(due)}"

@@ -6,24 +6,14 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 from functools import lru_cache
 
-STAGES = [
-    "Сохранён",
-    "Написали",
-    "Ответили",
-    "Переговоры",
-    "Предоплата",
-    "В работе",
-    "Клиент",
-]
-LABELS = [
-    "Новые",
-    "Написали",
-    "Ответили",
-    "Переговоры",
-    "Предоплата",
-    "В работе",
-    "Завершено",
-]
+STAGES = ["Новый", "Переговоры", "В работе", "Клиент"]
+LABELS = ["Новые", "Переговоры", "В работе", "Клиенты"]
+LEGACY = {"Сохранён": "Новый", "Написали": "Переговоры",
+          "Ответили": "Переговоры", "Предоплата": "В работе"}
+# Preserve original records and history while grouping old stages in the UI.
+STATUS = "case n.status " + " ".join(
+    f"when '{old}' then '{new}'" for old, new in LEGACY.items()
+) + " else coalesce(n.status,'Новый') end"
 MAPS = ["Не проверено", "Есть карточка", "Не найдено"]
 
 
@@ -44,6 +34,7 @@ def setup():
     with LOCK, connect() as db:
         for definition in [
             "urban(city text primary key)",
+            "chain_domains(niche text,brand text,company_key text,primary key(niche,brand))",
             "deals(id text primary key,amount bigint,reminder text)",
             "events(id text,stamp text,body text)",
             "preferences(key text primary key,value text)",
@@ -52,6 +43,7 @@ def setup():
             "reviews(id text primary key,score int,summary text,stamp text)",
         ]:
             db.execute("create table if not exists " + definition)
+        refresh_chains(db)
         db.execute("create index if not exists ev_id on events(id)")
         db.execute("create index if not exists pick_day on picks(day)")
         if db.execute("select count(*) n from urban").fetchone()["n"] != len(CITIES):
@@ -73,6 +65,60 @@ def config(db):
     return {k: saved.get(k, v) for k, v in defaults.items()}
 
 
+def brand_sql():
+    # searchable starts with the casefolded name even on PostgreSQL with C locale.
+    name = "substr(searchable,1,length(name))" if CLOUD else "fold(name)"
+    return f"replace(trim({name}),'ё','е')"
+
+
+def refresh_chains(db):
+    version = json.dumps([tuple(row[k] for k in ("source", "stamp"))
+                          for row in db.execute("select * from info order by source")])
+    old = db.execute("select value from preferences where key='chains_v1'").fetchone()
+    if old and old["value"] == version:
+        return
+    db.execute("delete from chain_domains")
+    # Use a name only for established networks with one unambiguous website.
+    db.execute(f"""insert into chain_domains(niche,brand,company_key)
+        select niche,brand,min(identity_key) from (
+            select niche,{brand_sql()} brand,{identity_sql(False)} identity_key,city
+            from leads where site!='' and length(trim(name))>=12
+        ) named group by niche,brand
+        having count(distinct city)>=5 and min(identity_key)=max(identity_key)
+        on conflict do nothing""")
+    execute(db, """insert into preferences values('chains_v1',?)
+        on conflict(key) do update set value=excluded.value""", (version,))
+
+
+def identity_sql(infer=True):
+    # Keep paths for shared platforms where different profiles are different businesses.
+    url = "replace(replace(lower(trim(site)),'https://',''),'http://','')"
+    if CLOUD:
+        host = f"split_part(split_part(split_part(split_part({url},'/',1),':',1),chr(63),1),'#',1)"
+        phone = "regexp_replace(split_part(phone,';',1),'[^0-9]','','g')"
+    else:
+        host = f"site_host({url})"
+        phone = "phone_digits(phone)"
+    domain = f"case when substr({host},1,4)='www.' then substr({host},5) else {host} end"
+    fallback = """case when trim(address)!='' then 'address:' || lower(name||'|'||city||'|'||address)
+                       else 'id:' || id end"""
+    inferred = ""
+    if infer:
+        inferred = f"""when length(trim(name))>=12 then coalesce(
+            (select c.company_key from chain_domains c
+             where c.niche=source_row.niche and c.brand={brand_sql()}),
+             {fallback})"""
+    return f"""case
+        when trim(site)!='' then 'web:' || case
+            when {domain} in ('vk.com','vk.ru','ok.ru','taplink.cc','instagram.com',
+                '2gis.ru','yandex.ru','yandex.com','wa.me','t.me','facebook.com')
+            then rtrim(replace({url},'www.',''),'/') else {domain} end
+        when length({phone})>=10 then 'tel:' || substr({phone},length({phone})-9)
+        when trim(email)!='' then 'mail:' || lower(trim(email))
+        {inferred}
+        else {fallback} end"""
+
+
 def query(q, fresh=False):
     where = ["1=1"]
     args = []
@@ -82,10 +128,13 @@ def query(q, fresh=False):
         if q.get(k):
             where.append(k + "=?")
             args.append(q[k])
+    discovery = not (q.get("board") or q.get("status") or q.get("id"))
     if fresh:
-        where.extend(["status='Новый'", "day is null"])
+        where.append("day is null")
+    if q.get("status") or q.get("board"):
+        where.append("saved=1")
     if q.get("board"):
-        where.append("status not in ('Новый','Архив')")
+        where.append("status!='Архив'")
     if q.get("text"):
         where.append(
             "strpos(searchable,?)>0"
@@ -130,7 +179,7 @@ def query(q, fresh=False):
     sql = (
         f"""with base as (select l.id,l.name,l.niche,l.city,l.region,l.approx,l.address,l.phone,l.email,l.site,
  case when substr(lower(l.social),1,5)='t.me/' or substr(lower(l.social),1,13)='https://t.me/' or substr(lower(l.social),1,12)='http://t.me/' then '' else l.social end social,
- l.lat,l.lon,l.kind,{"l.searchable," if CLOUD else ""}coalesce(n.status,'Новый') status,coalesce(n.ya,'Не проверено') ya,coalesce(n.gis,'Не проверено') gis,coalesce(note,'') note,t.result,t.stamp,
+ l.lat,l.lon,l.kind,{"l.searchable," if CLOUD else ""}{STATUS} status,case when n.id is null then 0 else 1 end saved,coalesce(n.ya,'Не проверено') ya,coalesce(n.gis,'Не проверено') gis,coalesce(note,'') note,t.result,t.stamp,
  coalesce({flag},0) bad, ({has("form")} or {has("book")}) crm,
  ({has("faq")}) ai, ({has("cart")} or {has("book")}) autom,
  coalesce(d.amount,0) amount,coalesce(d.reminder,'') reminder,p.day,
@@ -147,15 +196,30 @@ def query(q, fresh=False):
         + ") and (".join(where)
         + ")"
     )
+    if discovery:
+        # Filter first so a city search can show its local branch. A saved
+        # branch suppresses the domain everywhere, even outside that city.
+        used = "select " + identity_sql() + " from leads source_row join notes using(id)"
+        if fresh:
+            used += " union select " + identity_sql() + " from leads source_row join picks using(id)"
+        sql = f"""select * from (
+            select candidates.*, row_number() over (
+                partition by company_key order by (site!='') desc, {SORT_KEYS}
+            ) as position_in_company from (
+                select source_row.*, {identity_sql()} as company_key from ({sql}) source_row
+            ) candidates
+        ) unique_leads where position_in_company=1 and company_key not in ({used})"""
     return sql, args
 
 
-ORDER = " order by score desc, (phone!='') desc, (email!='') desc, (address!='') desc,name,id"
+SORT_KEYS = "score desc, (phone!='') desc, (email!='') desc, (address!='') desc,name,id"
+ORDER = " order by " + SORT_KEYS
 
 
 def item(row):
     r = dict(row)
-    r.pop("searchable", None)
+    for key in ("searchable", "company_key", "position_in_company", "saved"):
+        r.pop(key, None)
     r["result"] = json.loads(r["result"] or "{}")
     return r
 
@@ -175,8 +239,9 @@ def save(j):
             k: j.get(k, prev[k])
             for k in ("id", "status", "ya", "gis", "note", "amount", "reminder")
         }
+        r["status"] = LEGACY.get(r["status"], r["status"])
         if (
-            r["status"] not in ["Новый", "Архив"] + STAGES
+            r["status"] not in ["Архив"] + STAGES
             or r["ya"] not in MAPS
             or r["gis"] not in MAPS
         ):

@@ -9,11 +9,19 @@ const $ = (id) => document.getElementById(id),
 const icon = (s) => '<i data-lucide="' + s + '"></i>',
   fmt = (n) => n.toLocaleString("ru"),
   icons = () => lucide.createIcons();
-const names = ["Поиск лидов", "Сохранённые", "В работе", "Клиенты", "Архив"],
-  states = ["Новый", "Сохранён", "В работе", "Клиент", "Архив"],
+const names = [
+    "Поиск лидов",
+    "Новые",
+    "Переговоры",
+    "В работе",
+    "Клиенты",
+    "Архив",
+  ],
+  states = ["", "Новый", "Переговоры", "В работе", "Клиент", "Архив"],
   symbols = [
     "search",
     "bookmark",
+    "messages-square",
     "briefcase-business",
     "handshake",
     "archive",
@@ -89,7 +97,9 @@ function badge(r) {
 function draw(r, i) {
   let tel = r.phone.split(";")[0];
   return (
-    '<div class="row" onclick="detail(' +
+    '<div class="row" data-index="' +
+    i +
+    '" onclick="detail(' +
     i +
     ')" tabindex="0" onkeydown="if(event.key===\'Enter\' && event.target===this)detail(' +
     i +
@@ -118,19 +128,11 @@ function draw(r, i) {
     "<small>" +
     esc(tel ? r.email : "") +
     '</small></div><button title="' +
-    (r.status === "Новый"
-      ? "Сохранить"
-      : r.status === "Сохранён"
-        ? "Убрать из сохранённых"
-        : "Открыть") +
-    '" class="star ' +
-    (r.status === "Сохранён" ? "on" : "") +
-    '" onclick="event.stopPropagation();mark(' +
+    (tab ? "Открыть" : "В новые") +
+    '" class="star" onclick="event.stopPropagation();mark(' +
     i +
     ')">' +
-    icon(
-      ["Новый", "Сохранён"].includes(r.status) ? "bookmark" : "chevron-right",
-    ) +
+    icon(tab ? "chevron-right" : "bookmark") +
     "</button></div>"
   );
 }
@@ -273,12 +275,18 @@ document.addEventListener("click", (e) => {
     document.body.classList.remove("hide");
 });
 async function mark(i) {
-  let r = rows[i];
-  if (!states.slice(0, 2).includes(r.status)) return detail(i);
-  await api("save", {
-    id: r.id,
-    status: r.status === "Новый" ? "Сохранён" : "Новый",
-  });
+  if (tab) return detail(i);
+  const id = rows[i].id;
+  await api("save", { id, status: "Новый" });
+  refreshAfterSave(id);
+  notify("Добавлено в «Новые»");
+}
+function refreshAfterSave(id) {
+  if (!view && !tab) {
+    const index = rows.findIndex((r) => r.id === id);
+    if (index >= 0)
+      $("rows").querySelector(`[data-index="${index}"]`)?.remove();
+  }
   load(page);
 }
 async function batch(ids = rows.filter((r) => r.site).map((r) => r.id)) {
@@ -302,11 +310,6 @@ async function batch(ids = rows.filter((r) => r.site).map((r) => r.id)) {
   }
 }
 async function save() {
-  if (
-    $("status").value === "Новый" &&
-    ($("reminder").value || Number($("amount").value) || $("contactLog").value)
-  )
-    $("status").value = "Сохранён";
   await api("save", {
     id: current.id,
     ...Object.fromEntries(
@@ -316,7 +319,7 @@ async function save() {
     ),
   });
   $("card").close();
-  load(page);
+  refreshAfterSave(current.id);
   notify("Изменения сохранены");
 }
 $("filters").onsubmit = (e) => {

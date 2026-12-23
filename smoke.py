@@ -30,7 +30,7 @@ with sync_playwright() as pw:
   p.select_option('#ya','Не найдено')
   p.fill('#note','Проверка интерфейса')
   click('#card .primary')
-  click('#nav button:nth-of-type(3)')
+  click('#nav button:nth-of-type(4)')
   click('#chips button:nth-child(7)')
   p.locator('.row b').first.click()
   assert p.input_value('#note')=='Проверка интерфейса'
